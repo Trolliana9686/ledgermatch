@@ -1,13 +1,27 @@
 from datetime import datetime
 from Levenshtein import ratio
-
+from decimal import Decimal, InvalidOperation
 
 def parse_date(value):
     return datetime.strptime(str(value), "%Y-%m-%d").date()
 
 
 def amount_within_tolerance(amount1, amount2, tolerance=0.01):
-    return abs(float(amount1) - float(amount2)) <= tolerance
+    try:
+        a = Decimal(str(amount1))
+        b = Decimal(str(amount2))
+        tol = Decimal(str(tolerance))
+
+        if not all(x.is_finite() for x in (a, b, tol)):
+            return False
+
+        if tol < 0:
+            return False
+
+        return abs(a - b) <= tol
+
+    except (InvalidOperation, ValueError, TypeError):
+        return False
 
 
 def date_within_tolerance(date1, date2, tolerance_days=1):

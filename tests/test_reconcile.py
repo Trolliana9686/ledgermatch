@@ -1,6 +1,6 @@
 import pandas as pd
 
-from app.reconcile import reconcile_ledgers
+from app.reconcile import reconcile_ledgers, amount_within_tolerance
 
 
 def make_df(rows):
@@ -50,3 +50,14 @@ def test_bank_transaction_not_reused():
 
     assert result["summary"]["matched_count"] == 1
     assert result["summary"]["unmatched_internal_count"] == 1
+    from app.reconcile import amount_within_tolerance
+
+
+def test_amount_tolerance_boundary():
+    assert amount_within_tolerance("100.00", "100.01", "0.01")
+    assert not amount_within_tolerance("100.00", "100.02", "0.01")
+
+
+def test_amount_rejects_invalid_values():
+    assert not amount_within_tolerance("invalid", "100.00")
+    assert not amount_within_tolerance("NaN", "100.00")

@@ -1,5 +1,6 @@
 
 import { useState } from 'react'
+import { downloadCsv } from './csvExport'
 import './App.css'
 
 function App() {
@@ -45,6 +46,55 @@ function App() {
   }
 
   const summary = results?.summary
+
+  function handleExport(type) {
+    if (!results) return
+
+    const exportConfigs = {
+      matched: {
+        filename: 'marketflow-matched.csv',
+        rows: results.matched_transactions ?? [],
+        columns: [
+          { key: 'internal_description', label: 'Internal Description' },
+          { key: 'bank_description', label: 'Bank Description' },
+          { key: 'internal_date', label: 'Internal Date' },
+          { key: 'bank_date', label: 'Bank Date' },
+          { key: 'internal_amount', label: 'Internal Amount' },
+          { key: 'bank_amount', label: 'Bank Amount' },
+          { key: 'confidence_score', label: 'Confidence Score' },
+          { key: 'match_type', label: 'Match Type' },
+        ],
+      },
+      internal: {
+        filename: 'marketflow-unmatched-internal.csv',
+        rows: results.unmatched_internal ?? [],
+        columns: [
+          { key: 'date', label: 'Date' },
+          { key: 'amount', label: 'Amount' },
+          { key: 'description', label: 'Description' },
+        ],
+      },
+      bank: {
+        filename: 'marketflow-unmatched-bank.csv',
+        rows: results.unmatched_bank ?? [],
+        columns: [
+          { key: 'date', label: 'Date' },
+          { key: 'amount', label: 'Amount' },
+          { key: 'description', label: 'Description' },
+        ],
+      },
+    }
+
+    const config = exportConfigs[type]
+    if (!config) return
+
+    try {
+      downloadCsv(config.filename, config.rows, config.columns)
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
 
   return (
     <div className="dashboard">
@@ -122,6 +172,13 @@ function App() {
 
           <section className="panel">
             <h2>Matched Transactions</h2>
+            <button
+              type="button"
+              onClick={() => handleExport('matched')}
+              disabled={!results?.matched_transactions?.length}
+              >
+              Export Matched CSV
+              </button>
 
             <div className="table-scroll">
               <table>
@@ -160,6 +217,23 @@ function App() {
 
           <section className="panel">
             <h2>Unmatched Transactions</h2>
+            <div className="export-actions">
+           <button
+            type="button"
+            onClick={() => handleExport('internal')}
+            disabled={!results?.unmatched_internal?.length}
+            >
+            Export Internal CSV
+           </button>
+
+          <button
+          type="button"
+          onClick={() => handleExport('bank')}
+          disabled={!results?.unmatched_bank?.length}
+          >
+    Export Bank CSV
+  </button>
+</div>
             <div className="upload-grid">
               <div>
                 <h3>Internal</h3>

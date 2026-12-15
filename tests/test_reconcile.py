@@ -61,3 +61,31 @@ def test_amount_tolerance_boundary():
 def test_amount_rejects_invalid_values():
     assert not amount_within_tolerance("invalid", "100.00")
     assert not amount_within_tolerance("NaN", "100.00")
+
+def test_ambiguous_match_requires_review():
+    internal = make_df([
+        {
+            "date": "2026-03-01",
+            "amount": 100.00,
+            "description": "Vendor Payment",
+        }
+    ])
+
+    bank = make_df([
+        {
+            "date": "2026-03-01",
+            "amount": 100.00,
+            "description": "Vendor Payment A",
+        },
+        {
+            "date": "2026-03-01",
+            "amount": 100.00,
+            "description": "Vendor Payment B",
+        },
+    ])
+
+    result = reconcile_ledgers(internal, bank)
+
+    assert result["summary"]["ambiguous_count"] == 1
+    assert len(result["ambiguous_matches"]) == 1
+    assert result["summary"]["matched_count"] == 0
